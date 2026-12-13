@@ -210,6 +210,111 @@ routes/
 └── auth.php
 start.sh                  # Safe local dev launcher (unsets conflicting shell DB vars)
 ```
+```mermaid
+flowchart TD
+
+subgraph group_access["Access and Profiles"]
+  node_user[("User<br/>[User.php]")]
+  node_qf_auth["Quran.Foundation login"]
+  node_qf_oauth["OAuth service"]
+  node_qf_user["Profile sync"]
+  node_profile["Profile settings"]
+end
+
+subgraph group_worship["Worship Tracking"]
+  node_prayer["Prayer tracking"]
+  node_prayer_log[("Prayer logs<br/>[PrayerLog.php]")]
+  node_prayer_engine["Prayer time engine<br/>[PrayerTimes.php]"]
+  node_calc_method["Calculation methods"]
+  node_astronomy["Astronomy calculations<br/>[Astronomical.php]"]
+end
+
+subgraph group_learning["Quran and Hadith"]
+  node_quran["Quran reading"]
+  node_surah[("Surahs<br/>[Surah.php]")]
+  node_verse[("Verse content<br/>[Verse.php]")]
+  node_verse_progress[("Verse progress and review")]
+  node_qf_content["Recitation content"]
+  node_qf_api{{"Quran.Foundation API"}}
+  node_hadith["Hadith study"]
+  node_hadith_models[("Hadith records<br/>[Hadith.php]")]
+end
+
+subgraph group_community["Goals and Rankings"]
+  node_goals[("Daily goals<br/>[DailyGoal.php]")]
+  node_leaderboard["Leaderboards"]
+end
+
+subgraph group_support["Zakat and Integration"]
+  node_zakat["Zakat calculator"]
+  node_nisab{{"Nisab thresholds"}}
+  node_currency{{"Currency rates"}}
+end
+
+node_visitor(("User"))
+
+node_visitor -->|"signs in"| node_qf_auth
+node_qf_auth -->|"requests OAuth"| node_qf_oauth
+node_qf_auth -->|"syncs profile"| node_qf_user
+node_qf_auth -->|"updates account"| node_user
+node_qf_oauth -->|"exchanges tokens"| node_qf_api
+node_qf_user -->|"uses OAuth"| node_qf_oauth
+node_qf_user -->|"updates profile"| node_user
+node_visitor -->|"logs prayer"| node_prayer
+node_prayer -->|"calculates times"| node_prayer_engine
+node_prayer -->|"selects method"| node_calc_method
+node_prayer_engine -->|"uses calculations"| node_astronomy
+node_prayer -->|"reads and writes"| node_prayer_log
+node_user -->|"owns logs"| node_prayer_log
+node_prayer -->|"updates streak"| node_user
+node_visitor -->|"reads and reviews"| node_quran
+node_quran -->|"loads chapters"| node_surah
+node_quran -->|"loads verses"| node_verse
+node_quran -->|"reads and updates"| node_verse_progress
+node_quran -->|"requests audio"| node_qf_content
+node_qf_content -.->|"fetches audio URLs"| node_qf_api
+node_visitor -->|"studies hadith"| node_hadith
+node_hadith -.->|"reads and tracks"| node_hadith_models
+node_visitor -->|"sets preferences"| node_profile
+node_visitor -->|"calculates zakat"| node_zakat
+node_zakat -.->|"fetches thresholds"| node_nisab
+node_zakat -.->|"converts currency"| node_currency
+node_visitor -->|"tracks daily goals"| node_goals
+node_visitor -->|"views rankings"| node_leaderboard
+
+click node_user "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Models/User.php"
+click node_qf_auth "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Http/Controllers/Auth/QuranFoundationAuthController.php"
+click node_qf_oauth "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Services/QuranFoundationOAuthService.php"
+click node_qf_user "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Services/QuranFoundationUserService.php"
+click node_profile "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Http/Controllers/ProfileController.php"
+click node_prayer "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Http/Controllers/PrayerController.php"
+click node_prayer_log "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Models/PrayerLog.php"
+click node_prayer_engine "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Services/Prayer/PrayerTimes.php"
+click node_calc_method "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Services/Prayer/CalculationMethod.php"
+click node_astronomy "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Services/Astronomy/Astronomical.php"
+click node_quran "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Http/Controllers/QuranController.php"
+click node_surah "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Models/Surah.php"
+click node_verse "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Models/Verse.php"
+click node_verse_progress "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Models/UserVerseProgress.php"
+click node_qf_content "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Services/QuranFoundationContentService.php"
+click node_hadith "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Http/Controllers/HadithController.php"
+click node_hadith_models "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Models/Hadith.php"
+click node_goals "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Models/DailyGoal.php"
+click node_leaderboard "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Http/Controllers/LeaderboardController.php"
+click node_zakat "https://github.com/red1-rahman/muslim-buddy/blob/main/app/Http/Controllers/ZakatController.php"
+
+classDef oiBlue fill:#0072B2,stroke:#000000,stroke-width:1.5px,color:#FFFFFF
+classDef oiOrange fill:#E69F00,stroke:#000000,stroke-width:1.5px,color:#000000
+classDef oiGreen fill:#009E73,stroke:#000000,stroke-width:1.5px,color:#FFFFFF
+classDef oiPurple fill:#CC79A7,stroke:#000000,stroke-width:1.5px,color:#000000
+classDef oiSky fill:#56B4E9,stroke:#000000,stroke-width:1.5px,color:#000000
+class node_user,node_qf_auth,node_qf_oauth,node_qf_user,node_profile,node_visitor oiBlue
+class node_prayer,node_prayer_log,node_prayer_engine,node_calc_method,node_astronomy oiOrange
+class node_quran,node_surah,node_verse,node_verse_progress,node_qf_content,node_qf_api,node_hadith,node_hadith_models oiGreen
+class node_goals,node_leaderboard oiPurple
+class node_zakat,node_nisab,node_currency oiSky
+```
+
 
 ---
 
