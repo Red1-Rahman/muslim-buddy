@@ -118,13 +118,16 @@ jobs:
           test -f "$D/LibSQLDatabase.php"
           sed -i "s/\$config\['url'\] = \$this->checkPathOrFilename/\/\/ \$config['url'] = \$this->checkPathOrFilename/" "$D/LibSQLDatabase.php"
           php -l docker/patch-libsql.php
+          set -o pipefail
           php docker/patch-libsql.php | tee /tmp/patch.log
           grep -q 'Patched LibSQLConnection ->run()' /tmp/patch.log
           grep -q 'Patched LibSQLPDOStatement bindPositional' /tmp/patch.log
           grep -q 'Patched LibSQLConnection select() direct query' /tmp/patch.log
+          grep -q 'Patched LibSQLDatabase prepare() positional placeholders' /tmp/patch.log
           ! grep -qi 'not found' /tmp/patch.log
           php -l "$D/LibSQLConnection.php"
           php -l "$D/LibSQLPDOStatement.php"
+          php -l "$D/LibSQLDatabase.php"
 
       - name: Dependency audit (advisory)
         continue-on-error: true
