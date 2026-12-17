@@ -127,6 +127,17 @@
                             <a href="https://github.com/Red1-Rahman" class="hover:text-white">github.com/Red1-Rahman</a>
                         </p>
                         <p class="text-gray-400 text-sm">Quran data provided by Quran Foundation</p>
+                        <nav aria-label="Feedback and security" class="mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
+                            <a href="https://github.com/Red1-Rahman/muslim-buddy/issues/new?template=bug_report.md" class="inline-flex min-h-[44px] items-center px-1 text-gray-300 hover:text-white">
+                                Report a bug
+                            </a>
+                            <a href="https://github.com/Red1-Rahman/muslim-buddy/issues/new?template=feature_request.md" class="inline-flex min-h-[44px] items-center px-1 text-gray-300 hover:text-white">
+                                Request a feature
+                            </a>
+                            <a href="https://github.com/Red1-Rahman/muslim-buddy/security/advisories/new" class="inline-flex min-h-[44px] items-center px-1 text-gray-300 hover:text-white">
+                                Report a security vulnerability
+                            </a>
+                        </nav>
                     </div>
                 </div>
             </footer>
