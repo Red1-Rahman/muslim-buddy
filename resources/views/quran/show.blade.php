@@ -119,7 +119,7 @@
                         <!-- English Translation -->
                         <div class="mb-4">
                             <p class="text-gray-700 leading-relaxed">
-                                <strong>Translation:</strong> {{ $verse->translation_english }}
+                                <strong>Translation (attribution not recorded):</strong> {{ $verse->translation_english }}
                             </p>
                         </div>
 

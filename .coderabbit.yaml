@@ -49,7 +49,7 @@ reviews:
     - "!**/.DS_Store"
     - "!storage/**"
     - "!bootstrap/cache/**"
-    - "!e2e/__screenshots__/**"
+    - "!e2e/tests/*-snapshots/**"
     - "!e2e/package-lock.json"
 
   path_instructions:

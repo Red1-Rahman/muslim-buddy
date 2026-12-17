@@ -14,7 +14,7 @@ Do not change `composer.json` `dont-discover` to "fix" this. `ConditionalLibSQLS
 
 1. **Tests never touch Turso.** `phpunit.xml` forces `DB_CONNECTION=sqlite`, `DB_DATABASE=:memory:` and blanks `TURSO_DB_URL` and `TURSO_DB_TOKEN` with `force="true"`. Do not override this in a test.
 2. Use `RefreshDatabase` for feature tests. SQLite in memory is fast and matches local development.
-3. SQLite cannot reproduce the Turso binding bug. Behavior that depends on multi-binding queries must additionally be proven by the manual canary in `turso-ops` against a Turso branch. Mark such tests `@group turso` and keep them out of the default run.
+3. SQLite cannot reproduce the Turso binding bug. Keep Turso connectivity out of automated tests. Behavior that depends on multi-binding queries must be proven with the separate manual canary in `turso-ops` against a Turso branch.
 4. External services are always faked: `Http::fake()` for Quran.Foundation (token, content, userinfo), `api.quran.com`, `nisab.tahababa.com`. No test makes a real network call.
 5. Time is controlled: `Carbon::setTestNow()`. Prayer logic tests must include a user whose timezone differs from `APP_TIMEZONE`.
 6. Expected values for prayer times come from **published timetables** (cite the source in the test), never from running the implementation and pasting the output.
@@ -36,7 +36,6 @@ Do not change `composer.json` `dont-discover` to "fix" this. `ConditionalLibSQLS
 ```bash
 php artisan test                         # default suite
 php artisan test --filter=PrayerLog      # focus
-php artisan test --group=turso           # only with TURSO_TEST_* pointing at a BRANCH database
 ```
 
 See the `laravel-testing` skill for patterns and `playwright-e2e` for browser tests.

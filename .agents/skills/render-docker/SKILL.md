@@ -67,6 +67,8 @@ Secret values use `sync: false` in the Blueprint so they are set in the dashboar
 5. **Drop root-owned writes**: ensure `storage` and `bootstrap/cache` are `www-data` writable (already done) and consider `USER` for php-fpm workers (nginx and supervisord start as root by design here).
 6. **Entrypoint hardening**: remove the env echo block, create `.env` if missing, avoid writing secrets to disk with `sed` (let `config()` read real env vars), and quote values. Large change: needs a rehearsal build and a Render deploy to staging-equivalent. There is no staging; so test with `docker run` using a Turso **branch**.
 
+The current Dockerfile does not create `.env`, while `docker/entrypoint.sh` edits it with `sed`. Ensure the image creates `.env` from `.env.example` before the entrypoint runs; do not assume a developer's ignored local `.env` is in the build context.
+
 ## Secrets in builds
 
 - Never use `ARG` for secrets: build args end up in layer metadata.

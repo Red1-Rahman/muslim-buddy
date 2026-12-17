@@ -97,7 +97,7 @@ jobs:
           ./vendor/bin/pint --test "${files[@]}"
 
       - name: Boot smoke test (routes)
-        run: php artisan route:list --columns=method,uri,name > /dev/null
+        run: php artisan route:list > /dev/null
 
       - name: PHPUnit
         run: |

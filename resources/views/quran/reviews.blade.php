@@ -103,7 +103,7 @@
 
                             <!-- Translation -->
                             <div class="mb-4 p-4 bg-blue-50 rounded-lg">
-                                <h4 class="font-semibold text-blue-800 mb-2">English Translation:</h4>
+                                <h4 class="font-semibold text-blue-800 mb-2">English Translation (attribution not recorded):</h4>
                                 <p class="text-blue-900 leading-relaxed">{{ $verse->translation_english }}</p>
                             </div>
 

@@ -33,14 +33,16 @@ python .agents/skills/quran-hadith-data/scripts/validate_content.py --strict   #
 python .agents/skills/quran-hadith-data/scripts/validate_content.py --json
 ```
 
-Models (pydantic v2): `Ayah`, `Surah`, `SurahFile`, `HadithRow`. Errors: wrong file count, duplicate or missing surah numbers, `number_of_ayah` disagreeing with `SurahSeeder`, non-contiguous ayah numbers, Latin letters inside Arabic text, ayahs present without names, unexpected collection folder, wrong CSV header, seeder totals not 114 and 6,236. Warnings: stubs and partial surahs, empty hadith rows, blank grades, duplicates.
+Models (pydantic v2): `Ayah`, `Surah`, `SurahFile`, `HadithRow`. Errors: wrong file count, duplicate or missing surah numbers, `number_of_ayah` disagreeing with `SurahSeeder`, non-contiguous ayah numbers, Quran text differing from the reviewed SHA-256 baseline, Latin letters inside Arabic text, ayahs present without names, unexpected collection folder, wrong CSV header, seeder totals not 114 and 6,236. Warnings: stubs and partial surahs, empty hadith rows, blank grades, duplicates.
+
+The Quran text baseline is `scripts/quran-text-baseline.json`. It fingerprints each source ayah's Arabic and English fields, including null placeholders, so text-only edits are detected. It detects drift, not source authenticity. Update it only with a cited source and maintainer verification.
 
 Run it before and after any change to these files and paste the summary in the PR. A change that increases the warning counts needs an explanation.
 
 ## Procedures
 
 ### Changing or adding Quran JSON content
-1. Source text only from the approved reference (see open question in the rule file about Khattab versus Hilali-Khan). Get the maintainer's confirmation of the source.
+1. Use the actual source recorded for the content. The default API translation resource 85 is M.A.S. Abdel Haleem; the local Al-Fatiha text has no recorded translator. Get the maintainer's confirmation before changing the canonical source or assigning missing attribution.
 2. Preserve UTF-8, diacritics, ordering. Do not run formatters that normalize Unicode. Keep file indentation style (4 spaces).
 3. Run the validator. Diff must contain only the intended ayahs.
 4. PR includes source citation and a maintainer verification statement.

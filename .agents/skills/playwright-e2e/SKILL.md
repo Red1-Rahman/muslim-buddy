@@ -37,7 +37,7 @@ e2e/
     a11y.spec.ts
     content-integrity.spec.ts
     visual.spec.ts
-  __screenshots__/           (committed baselines)
+    <spec>.spec.ts-snapshots/ (committed Playwright baselines)
 ```
 
 `e2e/package.json`:
@@ -65,10 +65,24 @@ Pin exact versions when you generate the lockfile. Install: `cd e2e && npm ci &&
 The Turso Laravel package is auto-discovered and replaces the DB connection factory for every connection, so the app server needs the `libsql` PHP extension even for SQLite. For e2e (local and CI) exclude it from discovery **without committing the change**:
 
 ```bash
+backup=$(mktemp)
+cp composer.json "$backup"
+restore_composer() {
+  if [ -f "$backup" ]; then
+    cp "$backup" composer.json
+    rm "$backup"
+    composer dump-autoload
+  fi
+}
+trap restore_composer EXIT
 composer config extra.laravel.dont-discover '["tursodatabase/turso-driver-laravel"]' --json
 composer dump-autoload
-# undo locally afterwards: git checkout composer.json && composer dump-autoload
+# Restore now; the EXIT trap also restores it if a command above fails.
+restore_composer
+trap - EXIT
 ```
+
+Save the backup before changing Composer configuration. Do not use `git checkout` to clean up this temporary change.
 
 Verified on the real app: with this setting and no extension, `migrate:fresh --seed --seeder=SurahSeeder`, `/`, `/login` and `/health` all work on SQLite. CI does this in the `e2e` job. Never commit that `composer.json` change (it would alter production driver registration).
 
@@ -101,20 +115,60 @@ Never use `VerseSeeder` or `SurahInfoSeeder` here: they call external APIs.
 `global-setup.ts`:
 
 ```ts
+import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 export default async function globalSetup() {
   const dbFile = path.resolve(__dirname, '../database/e2e.sqlite');
+  const configCache = path.resolve(__dirname, '../bootstrap/cache/config.e2e.php');
+  const configCacheEnv = path.join('bootstrap', 'cache', 'config.e2e.php');
   if (process.env.TURSO_DB_URL || process.env.DB_CONNECTION === 'libsql') {
     throw new Error('Refusing to run e2e: Turso variables are set. Unset them.');
   }
-  const env = { ...process.env, APP_ENV: 'testing', DB_CONNECTION: 'sqlite', DB_DATABASE: dbFile, TURSO_DB_URL: '', TURSO_DB_TOKEN: '' };
-  execFileSync('php', ['-r', `touch('${dbFile}');`], { env });
+  if (fs.lstatSync(dbFile, { throwIfNoEntry: false })?.isSymbolicLink()) {
+    throw new Error('Refusing to run e2e: database/e2e.sqlite must not be a symlink.');
+  }
+  fs.mkdirSync(path.dirname(dbFile), { recursive: true });
+  fs.rmSync(dbFile, { force: true });
+  fs.closeSync(fs.openSync(dbFile, 'wx'));
+  if (fs.lstatSync(configCache, { throwIfNoEntry: false })?.isSymbolicLink()) {
+    throw new Error('Refusing to run e2e: isolated config cache must not be a symlink.');
+  }
+  fs.rmSync(configCache, { force: true });
+  fs.mkdirSync(path.dirname(configCache), { recursive: true });
+  const env = {
+    ...process.env,
+    APP_ENV: 'testing',
+    APP_KEY: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+    APP_CONFIG_CACHE: configCacheEnv,
+    DB_CONNECTION: 'sqlite',
+    DB_DATABASE: dbFile,
+    DATABASE_URL: '',
+    TURSO_DB_URL: '',
+    TURSO_DB_TOKEN: '',
+    QF_CLIENT_ID: '',
+    QF_CLIENT_SECRET: '',
+    QURAN_API_CLIENT_ID: '',
+    QURAN_API_CLIENT_SECRET: '',
+    QURAN_API_AUTH_TOKEN: '',
+    GOOGLE_CLIENT_ID: '',
+    GOOGLE_CLIENT_SECRET: '',
+  };
+  const cwd = path.resolve(__dirname, '..');
+  execFileSync('php', ['artisan', 'config:cache'], { cwd, env, stdio: 'inherit' });
+  const expectedDb = JSON.stringify(dbFile);
+  execFileSync('php', ['artisan', 'tinker', '--execute',
+    `if (config('database.default') !== 'sqlite' || DB::connection()->getDriverName() !== 'sqlite' || realpath(DB::connection()->getDatabaseName()) !== realpath(${expectedDb})) { throw new RuntimeException('E2E database identity check failed'); }`],
+  { cwd, env, stdio: 'inherit' });
   execFileSync('php', ['artisan', 'migrate:fresh', '--seed', '--seeder=E2ESeeder', '--force'],
-    { cwd: path.resolve(__dirname, '..'), env, stdio: 'inherit' });
+    { cwd, env, stdio: 'inherit' });
 }
 ```
+
+The database identity check must pass before `migrate:fresh`; otherwise setup stops without running the destructive command. The separate `APP_CONFIG_CACHE` prevents an existing developer config cache from overriding the test environment.
+
+The Quran audio controller calls Quran.Foundation and falls back to `api.quran.com`; the Zakat page requests the nisab and currency APIs. With `APP_ENV=testing`, `AppServiceProvider` must install an HTTP fake for all URLs and call `Http::preventStrayRequests()`. The fake returns the offline/fallback responses, while stray requests fail. Keep the service credentials blank in the server environment as above. Exercise `/quran/surah/1` and `/zakat` in a feature test, inspect `Http::recorded()` for the expected request URLs, and verify the configured fake handles them; `preventStrayRequests()` ensures no real server-side request can escape.
 
 `playwright.config.ts` (key parts):
 
@@ -137,8 +191,26 @@ export default defineConfig({
     command: 'php artisan serve --host=127.0.0.1 --port=8080',
     cwd: '..',
     url: 'http://127.0.0.1:8080/health',
-    reuseExistingServer: !process.env.CI,
-    env: { APP_ENV: 'testing', DB_CONNECTION: 'sqlite', DB_DATABASE: dbFile, TURSO_DB_URL: '', TURSO_DB_TOKEN: '', SESSION_DRIVER: 'file', CACHE_DRIVER: 'file' },
+    reuseExistingServer: false,
+    env: {
+      APP_ENV: 'testing',
+      APP_KEY: 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+      APP_CONFIG_CACHE: path.join('bootstrap', 'cache', 'config.e2e.php'),
+      DB_CONNECTION: 'sqlite',
+      DB_DATABASE: dbFile,
+      DATABASE_URL: '',
+      TURSO_DB_URL: '',
+      TURSO_DB_TOKEN: '',
+      QF_CLIENT_ID: '',
+      QF_CLIENT_SECRET: '',
+      QURAN_API_CLIENT_ID: '',
+      QURAN_API_CLIENT_SECRET: '',
+      QURAN_API_AUTH_TOKEN: '',
+      GOOGLE_CLIENT_ID: '',
+      GOOGLE_CLIENT_SECRET: '',
+      SESSION_DRIVER: 'file',
+      CACHE_DRIVER: 'file',
+    },
   },
   projects: [
     { name: 'setup', testMatch: /auth\.setup\.ts/ },
@@ -200,7 +272,7 @@ The refactor will change every CSS class. **Never select by Tailwind classes.** 
 
 ## Baseline workflow for the refactor
 
-1. On the harness branch, before any UI change: `cd e2e && npm run test:update` to create baselines for mobile, tablet and desktop. Commit `__screenshots__` with the message `test(e2e): baseline before UI refactor`.
+1. On the harness branch, before any UI change: `cd e2e && npm run test:update` to create baselines for mobile, tablet and desktop. Commit the generated per-spec directories (for example, `tests/visual.spec.ts-snapshots/`), not a manually created `__screenshots__` directory. Commit with the message `test(e2e): baseline before UI refactor`.
 2. In each UI PR run `npm test`. Visual diffs on pages you intentionally changed are expected: review the diff images, then update only those baselines in a separate commit, naming the pages. Unexpected diffs elsewhere are regressions.
 3. Content-integrity, smoke and a11y tests must be green with no baseline updates.
 4. Platform note: screenshots differ between OSes. Generate and compare baselines in the same environment (use the CI job or the official Playwright Docker image), not between a laptop and CI.

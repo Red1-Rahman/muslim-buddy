@@ -15,9 +15,31 @@ trait CreatesApplication
      */
     public function createApplication(): Application
     {
+        $configCache = implode(DIRECTORY_SEPARATOR, [
+            'bootstrap',
+            'cache',
+            'config-test-'.getmypid().'.php',
+        ]);
+        $configCachePath = dirname(__DIR__).DIRECTORY_SEPARATOR.$configCache;
+
+        if ((file_exists($configCachePath) || is_link($configCachePath)) && ! unlink($configCachePath)) {
+            throw new \RuntimeException('Unable to isolate the Laravel test configuration cache.');
+        }
+
+        putenv('APP_CONFIG_CACHE='.$configCache);
+        $_ENV['APP_CONFIG_CACHE'] = $configCache;
+        $_SERVER['APP_CONFIG_CACHE'] = $configCache;
+
         $app = require __DIR__.'/../bootstrap/app.php';
 
         $app->make(Kernel::class)->bootstrap();
+
+        if (
+            $app['config']->get('database.default') !== 'sqlite'
+            || $app['config']->get('database.connections.sqlite.database') !== ':memory:'
+        ) {
+            throw new \RuntimeException('Tests must use the in-memory SQLite database.');
+        }
 
         // The tursodatabase/turso-driver-laravel package is auto-discovered and replaces
         // 'db.factory' for EVERY connection, including sqlite. That needs the libsql PHP

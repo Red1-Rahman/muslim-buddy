@@ -6,10 +6,10 @@ Muslim Buddy stores religious practice data (when and whether people pray, what 
 
 1. **Authorization on every resource id.** Scope by the authenticated user, never trust an id from the URL.
    ```php
-   $log = PrayerLog::where('user_id', Auth::id())->findOrFail($id);   // preferred (404 for others)
-   // existing code uses findOrFail + `if ($log->user_id !== Auth::id()) abort(403)`; both are acceptable
+   $log = PrayerLog::findOrFail($id);  // one bound ID
+   abort_unless((int) $log->user_id === (int) Auth::id(), 403);
    ```
-   Note `findOrFail($id)` followed by a check is fine; the binding rule from `turso-driver-safety.md` still applies (single bound id).
+   A single-ID lookup followed by an ownership check preserves authorization without adding a second bound ID. The binding rule from `turso-driver-safety.md` still applies.
 2. **Validate all input.** New endpoints use a Form Request. Allowlist enums with `Rule::in(...)`. Cast numeric inputs.
 3. **Errors are generic to the user, detailed in logs.** Never return `$e->getMessage()`, `getFile()`, `getLine()`, `getTraceAsString()` in a response. Log them with `Log::error(..., ['context'])`.
 4. **No secrets in logs or output.** Redact `Authorization` headers, tokens, `client_secret`, `APP_KEY`. Do not log full OAuth token responses.

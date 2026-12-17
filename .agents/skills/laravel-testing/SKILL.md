@@ -110,13 +110,12 @@ Http::preventStrayRequests();
 
 Set config in the test: `config(['services.quran_foundation.client_id' => 'id', 'services.quran_foundation.client_secret' => 'secret'])`. Clear the token cache between tests (`Cache::flush()`).
 
-## Turso-specific tests
+## Turso-specific behavior
 
 SQLite cannot reproduce the binding bug. For behavior that matters on Turso:
 
 1. Write the normal test (runs on SQLite).
-2. If the query binds more than one value or you changed query shape, run the **canary / branch rehearsal** in `turso-ops` and note the result in the PR.
-3. Optional automated variant: tag `@group turso`, read `TURSO_TEST_URL` and `TURSO_TEST_TOKEN` (a **branch** database only), skip if unset. These are never part of CI.
+2. Keep Turso connectivity out of PHPUnit. If the query binds more than one value or you changed query shape, run the separate manual **canary / branch rehearsal** in `turso-ops` and note the result in the PR.
 
 ## What good looks like
 

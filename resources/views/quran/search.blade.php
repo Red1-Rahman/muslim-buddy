@@ -82,6 +82,7 @@
 
                                         <!-- Translation -->
                                         <div class="text-gray-700 mb-2">
+                                            <strong>English translation (attribution not recorded):</strong>
                                             {{ $verse->translation_english }}
                                         </div>
 

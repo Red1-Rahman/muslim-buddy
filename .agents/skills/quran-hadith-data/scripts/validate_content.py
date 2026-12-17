@@ -8,6 +8,7 @@ Read-only. Never modifies data. Never touches a database.
 
 Sources checked:
   resources/views/quran/*.json              one file per surah
+  scripts/quran-text-baseline.json          committed verse-text fingerprints
   resources/views/hadiths/<Collection>/Chapter*.csv
   database/seeders/SurahSeeder.php          reference ayah counts (the repo's own list)
 
@@ -18,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import re
 import sys
@@ -26,7 +28,10 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
-csv.field_size_limit(sys.maxsize)
+try:
+    csv.field_size_limit(sys.maxsize)
+except OverflowError:
+    csv.field_size_limit(2**31 - 1)
 
 EXPECTED_COLLECTIONS = {"Bukhari", "Muslim", "AbuDaud", "Tirmizi", "Nesai", "IbnMaja"}
 HADITH_COLUMNS = [
@@ -142,10 +147,36 @@ def n_declared_mismatch(parsed: Surah, expected: int | None) -> bool:
     )
 
 
+def ayah_text_hash(ayah: Ayah) -> str:
+    text = json.dumps(
+        [ayah.arabic, ayah.english],
+        ensure_ascii=False,
+        separators=(",", ":"),
+    ).encode("utf-8")
+    return hashlib.sha256(text).hexdigest()
+
+
 def check_quran(repo: Path, report: Report, strict: bool) -> None:
     counts = seeder_ayah_counts(repo, report)
+    baseline_path = repo / ".agents/skills/quran-hadith-data/scripts/quran-text-baseline.json"
+    try:
+        baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        report.error(f"Quran text baseline unavailable: {exc}")
+        baseline = {}
+
+    if not isinstance(baseline, dict) or any(
+        not isinstance(key, str) or not isinstance(digest, str)
+        or not re.fullmatch(r"\d+:\d+", key)
+        or not re.fullmatch(r"[0-9a-f]{64}", digest)
+        for key, digest in baseline.items()
+    ):
+        report.error("Quran text baseline has an invalid structure")
+        baseline = {}
+
     files = sorted((repo / "resources/views/quran").glob("*.json"))
     seen: dict[int, str] = {}
+    checked_text_keys: set[str] = set()
     stubs, partial, complete = [], [], []
 
     for path in files:
@@ -172,6 +203,14 @@ def check_quran(repo: Path, report: Report, strict: bool) -> None:
             if numbers != list(range(1, n + 1)):
                 report.error(f"{path.name}: ayah numbers are not contiguous from 1")
             for a in parsed.ayahs:
+                text_key = f"{parsed.number}:{a.number}"
+                checked_text_keys.add(text_key)
+                expected_hash = baseline.get(text_key)
+                if expected_hash is None:
+                    report.error(f"{path.name}: ayah {a.number} has no text baseline")
+                elif ayah_text_hash(a) != expected_hash:
+                    report.error(f"{path.name}: ayah {a.number} text differs from the committed baseline")
+
                 if a.arabic and ASCII_LETTERS.search(a.arabic):
                     report.error(f"{path.name}: ayah {a.number} Arabic text contains Latin letters")
                 if a.arabic and not (a.english or "").strip():
@@ -192,6 +231,10 @@ def check_quran(repo: Path, report: Report, strict: bool) -> None:
         report.error(f"missing surah files for numbers: {missing}")
     if len(files) != 114:
         report.error(f"found {len(files)} surah JSON files, expected 114")
+
+    missing_baseline_keys = sorted(set(baseline) - checked_text_keys)
+    if missing_baseline_keys:
+        report.error(f"Quran text baseline entries missing from source files: {missing_baseline_keys[:10]}")
 
     report.info["quran_json"] = {
         "files": len(files), "complete": len(complete),

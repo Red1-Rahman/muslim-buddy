@@ -141,7 +141,7 @@ Repo hygiene:
 - `composer.phar` (3 MB) and `composer.lock` are tracked although `.gitignore` lists them. Keep the lock; consider removing the phar.
 - No `.dockerignore`: `COPY . .` sends `.git`, `reference books/` PDFs and `composer.phar` into the build context.
 - Laravel 10 is past security support. Plan an upgrade path (11, 12) separately from feature work.
-- `CONTRIBUTING.md` says verify Quran text against *The Noble Quran* (Hilali-Khan) while the README and reference PDF use Dr. Mustafa Khattab's *The Clear Quran*. Maintainer must pick one source of truth.
+- Quran translation source is not tracked on stored verse rows. `VerseSeeder` defaults to Quran Foundation resource 85 (M.A.S. Abdel Haleem); the hardcoded Al-Fatiha seed has no recorded translator. Do not attribute the latter without verification.
 - Two near-identical `add_islamic_preferences_to_users_table` migrations exist; the 2025_12_01 one is an empty no-op. Do not delete either (migration history exists in production).
 
 ## Communication style for agents

@@ -45,14 +45,27 @@ Because `docker/entrypoint.sh` runs `php artisan migrate --force` on every deplo
 3. Create a token for the branch only. Run migrations against the branch using the production-equivalent image so the driver patches apply:
    ```bash
    docker build -t muslim-buddy:local .
+   # Record these counts on the production-derived branch before any migration:
+   docker run --rm \
+     -e APP_ENV=production -e APP_KEY=base64:TEMP_TEST_KEY= \
+     -e DB_CONNECTION=libsql -e TURSO_DB_URL=libsql://<BRANCH-HOST> -e TURSO_DB_TOKEN=<BRANCH-TOKEN> \
+     --entrypoint php muslim-buddy:local artisan tinker --execute='
+   use Illuminate\Support\Facades\DB;
+   foreach (["users", "prayer_logs", "user_verse_progress", "user_hadith_progress", "daily_goals"] as $table) {
+       echo $table, ": ", DB::table($table)->count(), PHP_EOL;
+   }
+   '
    docker run --rm \
      -e APP_ENV=production -e APP_KEY=base64:TEMP_TEST_KEY= \
      -e DB_CONNECTION=libsql -e TURSO_DB_URL=libsql://<BRANCH-HOST> -e TURSO_DB_TOKEN=<BRANCH-TOKEN> \
      --entrypoint php muslim-buddy:local artisan migrate --force --pretend   # inspect SQL first
-   docker run --rm ... --entrypoint php muslim-buddy:local artisan migrate --force
+   docker run --rm \
+     -e APP_ENV=production -e APP_KEY=base64:TEMP_TEST_KEY= \
+     -e DB_CONNECTION=libsql -e TURSO_DB_URL=libsql://<BRANCH-HOST> -e TURSO_DB_TOKEN=<BRANCH-TOKEN> \
+     --entrypoint php muslim-buddy:local artisan migrate --force
    ```
    Note `--entrypoint php` bypasses the entrypoint script, which is what you want (the script would also seed and cache). Use a throwaway `APP_KEY` (`php artisan key:generate --show`).
-4. Verify: `SELECT sql FROM sqlite_master WHERE name = '<table>'`, row counts of user tables unchanged (`users`, `prayer_logs`, `user_verse_progress`, `user_hadith_progress`, `daily_goals`), and run the canary below.
+4. Verify: `SELECT sql FROM sqlite_master WHERE name = '<table>'`, record the same five user-table counts again and compare them to the pre-migration counts (`users`, `prayer_logs`, `user_verse_progress`, `user_hadith_progress`, `daily_goals`), and run the canary below.
 5. Run the app against the branch for a smoke test if the change touches queries.
 6. Delete the branch and revoke its token.
 7. In the PR, state: branch used, migration output, row counts before and after.
@@ -69,8 +82,8 @@ docker run --rm \
   --entrypoint php muslim-buddy:local artisan tinker --execute='
 use Illuminate\Support\Facades\DB;
 echo "one binding  (expect 15): ", DB::select("select count(*) c from surahs where surah_number >= ?", [100])[0]->c, PHP_EOL;
-echo "two bindings (expect 3) : ", DB::select("select count(*) c from surahs where surah_number >= ? and surah_number <= ?", [1, 3])[0]->c, PHP_EOL;
-echo "eloquent two (expect 3) : ", App\Models\Surah::where("surah_number", ">=", 1)->where("surah_number", "<=", 3)->count(), PHP_EOL;
+echo "two bindings (expect 3) : ", DB::select("select count(*) c from surahs where surah_number >= ? and surah_number <= ?", [100, 102])[0]->c, PHP_EOL;
+echo "eloquent two (expect 3) : ", App\Models\Surah::where("surah_number", ">=", 100)->where("surah_number", "<=", 102)->count(), PHP_EOL;
 '
 ```
 

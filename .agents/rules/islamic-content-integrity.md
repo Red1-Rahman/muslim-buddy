@@ -18,7 +18,8 @@ The value of this app is accuracy. A wrong ayah, a misattributed hadith or a mis
 - Preserve text byte-for-byte when moving or reformatting data. Compare hashes or run the content validator before and after.
 - Prayer times: do not change astronomical algorithms or method parameters without a cited reference (Meeus, *Astronomical Algorithms*, is in `reference books/`; method angles from the issuing authority). Add a regression test with a published timetable.
 - Display respectfully: complete honorifics as in the source data (for example the Prophet's name followed by the salutation), no truncation of verses with ellipses in the Quran reader, no decorative reordering.
-- Attribute translations. The README names Dr. Mustafa Khattab (*The Clear Quran*). Show attribution where translation text appears.
+- Attribute translations wherever translated text appears. `VerseSeeder` defaults to Quran Foundation translation resource 85, identified by the API as M.A.S. Abdel Haleem. It is not Dr. Mustafa Khattab or Hilali and Khan.
+- `AlFatihaVerseSeeder` and the Al-Fatiha JSON contain separate English text without translator metadata, and that text differs from resource 85. Verse rows do not currently retain translation-source metadata, so display "attribution not recorded" rather than assigning an author to stored text. Do not attribute the Al-Fatiha text to Abdel Haleem, Khattab, or Hilali and Khan until its source is verified.
 
 ## Arabic rendering rules (UI)
 
@@ -32,6 +33,8 @@ The value of this app is accuracy. A wrong ayah, a misattributed hadith or a mis
 
 Calm, respectful, encouraging. Avoid guilt, shaming or competitive pressure around worship (streak-loss warnings should be gentle; leaderboards should be optional and respectful). No gambling-style or casino-style reward mechanics.
 
-## Open question for the maintainer
+## Translation source
 
-`CONTRIBUTING.md` instructs contributors to verify Quran text against *The Noble Quran* (Hilali and Khan), while the README and `reference books/` use *The Clear Quran* (Khattab). Pick one canonical translation source and align the docs. Agents must not choose.
+The Quran Foundation API reports translation resource 85 as M.A.S. Abdel Haleem at `https://api.quran.com/api/v4/resources/translations`. `VerseSeeder` uses resource 85 by default, but the ID is configurable. Keep the displayed attribution aligned with the actual resource used. The translator of the hardcoded Al-Fatiha seed and local JSON text is not recorded; do not infer it from the API default.
+
+The validator keeps committed SHA-256 baselines for the English and Arabic text in the local Quran JSON files. These detect unreviewed drift, not source authenticity. Update those baselines only alongside a cited source and maintainer verification.
