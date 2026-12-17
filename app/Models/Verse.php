@@ -15,6 +15,8 @@ class Verse extends Model
         'arabic_text',
         'transliteration',
         'translation_english',
+        'translation_source_id',
+        'translation_source_name',
         'translation_bengali',
         'juz',
         'page',
@@ -26,6 +28,7 @@ class Verse extends Model
         'verse_number' => 'integer',
         'juz' => 'integer',
         'page' => 'integer',
+        'translation_source_id' => 'integer',
     ];
 
     /**
@@ -50,5 +53,15 @@ class Verse extends Model
     public function getVerseReferenceAttribute(): string
     {
         return "{$this->surah_number}:{$this->verse_number}";
+    }
+
+    /**
+     * Name of the translator recorded when the translation was imported.
+     */
+    public function getTranslationAttributionAttribute(): ?string
+    {
+        $name = trim((string) $this->translation_source_name);
+
+        return $name !== '' ? $name : null;
     }
 }

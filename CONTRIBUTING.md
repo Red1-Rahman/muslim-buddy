@@ -15,17 +15,17 @@ We welcome contributions in the following critical areas:
 - Include verse numbers and surah information
 
 #### Verification of Quran Ayahs
-- **Cross-reference with [The Noble Quran](https://archive.org/details/TheNobleQuranHilaliMuhsinKhan) translation**
+- Cross-reference English text with its recorded source. The production seeder defaults to Quran Foundation translation resource 85 (M.A.S. Abdel Haleem); the local Al-Fatiha seed has no recorded translator, so do not attribute it without verification.
 - Verify that all ayahs are complete and in the correct order
 - Check for any typing mistakes or missing diacritical marks (tashkeel)
-- Ensure translations match **The Noble Quran** translation exactly
+- Preserve source text exactly and record the source used
 - Report any discrepancies you find
 
 #### Quality Checks
 - ✅ No typing errors in Arabic text
 - ✅ Accurate verse numbering
 - ✅ Proper surah names and metadata
-- ✅ Verified against [The Noble Quran](https://archive.org/details/TheNobleQuranHilaliMuhsinKhan) translation
+- ✅ Translation source and attribution are recorded and match the text
 
 ### 📚 Hadith Authentication
 
@@ -70,7 +70,7 @@ Help us ensure prayer times are calculated correctly:
 ## Submission Guidelines
 
 ### For Quran Content
-- Double-check your work against The Noble Quran translation
+- Double-check English translations against their recorded source and do not infer missing attribution
 - Verify Arabic text carefully for any errors
 - Test the JSON file for valid formatting
 

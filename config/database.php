@@ -1,8 +1,10 @@
 <?php
 
+use Illuminate\Support\Str;
+
 $dbPath = env('DB_DATABASE', database_path('database.sqlite'));
 
-if ($dbPath && !str_starts_with($dbPath, '/')) {
+if ($dbPath && $dbPath !== ':memory:' && ! str_starts_with($dbPath, '/') && ! preg_match('#^[A-Za-z]:[\\\\/]#', $dbPath)) {
     $dbPath = base_path($dbPath);
 }
 
@@ -117,7 +119,7 @@ return [
 
         'options' => [
             'cluster' => env('REDIS_CLUSTER', 'redis'),
-            'prefix' => env('REDIS_PREFIX', \Illuminate\Support\Str::slug(env('APP_NAME', 'laravel'), '_').'_database_'),
+            'prefix' => env('REDIS_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_').'_database_'),
         ],
 
         'default' => [

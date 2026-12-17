@@ -35,7 +35,7 @@ Muslim Buddy helps Muslims maintain consistency in their daily worship by combin
 <img width="1708" height="907" alt="Surah reading" src="https://github.com/user-attachments/assets/10fd2769-1d66-40a4-b75a-b468dec38185" />
 
 - Full Quran — 114 surahs, 6,236 verses — seeded from the [Quran Foundation public API](https://api.quran.com/api/v4)
-- Arabic text (Uthmani script), English translation (Dr. Mustafa Khattab), and transliteration stored locally after seeding
+- Arabic text (Uthmani script), English translation (M.A.S. Abdel Haleem by default), and transliteration stored locally after seeding
 - Short description for each surah sourced from the chapter info API
 - Audio recitation player on each surah page (Mishari Rashid al-Afasy, fetched at runtime)
 - Per-verse progress states: Read (1 pt), Understood (2 pts), Memorized (5 pts)
@@ -119,7 +119,7 @@ php artisan db:seed --class=TestHadithSeeder   # sample hadith data
 
 App is available at `http://127.0.0.1:8080`.
 
-> **Note:** `VerseSeeder` makes three sequential passes against `api.quran.com` — Arabic text, English translation (resource ID 85, Dr. Mustafa Khattab), and word-by-word transliteration. All data is stored locally after seeding. The only runtime API calls after setup are audio recitation URLs (per surah, on page load) and live Nisab thresholds on the Zakat page.
+> **Note:** `VerseSeeder` makes three sequential passes against `api.quran.com` — Arabic text, English translation (resource ID 85, M.A.S. Abdel Haleem by default), and word-by-word transliteration. The resource ID is configurable. All data is stored locally after seeding. The only runtime API calls after setup are audio recitation URLs (per surah, on page load) and live Nisab thresholds on the Zakat page.
 
 ---
 
@@ -157,7 +157,7 @@ QURAN_API_BASE_URL=https://api.quran.com/api/v4
 QURAN_API_SCRIPT=uthmani
 QURAN_API_PER_PAGE=50
 QURAN_API_MAX_PAGES=0                    # 0 = fetch all pages
-QURAN_API_TRANSLATION_RESOURCE_ID=85    # Dr. Mustafa Khattab — The Clear Quran
+QURAN_API_TRANSLATION_RESOURCE_ID=85    # M.A.S. Abdel Haleem
 QURAN_API_FETCH_TRANSLITERATION=true
 
 # Quran audio (runtime, public API)

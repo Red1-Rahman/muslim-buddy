@@ -38,6 +38,9 @@ WORKDIR /var/www
 # Copy application files
 COPY . .
 
+# The entrypoint updates values in .env; create it from the safe template when absent.
+RUN if [ ! -f /var/www/.env ]; then cp /var/www/.env.example /var/www/.env; fi
+
 # Create required directories and set permissions before composer
 RUN mkdir -p /var/www/bootstrap/cache \
              /var/www/storage/logs \

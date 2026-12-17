@@ -58,7 +58,9 @@
     },
     "extra": {
         "laravel": {
-            "dont-discover": []
+            "dont-discover": [
+                "tursodatabase/turso-driver-laravel"
+            ]
         }
     },
     "config": {
