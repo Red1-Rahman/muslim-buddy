@@ -19,7 +19,8 @@ The value of this app is accuracy. A wrong ayah, a misattributed hadith or a mis
 - Prayer times: do not change astronomical algorithms or method parameters without a cited reference (Meeus, *Astronomical Algorithms*, is in `reference books/`; method angles from the issuing authority). Add a regression test with a published timetable.
 - Display respectfully: complete honorifics as in the source data (for example the Prophet's name followed by the salutation), no truncation of verses with ellipses in the Quran reader, no decorative reordering.
 - Attribute translations wherever translated text appears. `VerseSeeder` defaults to Quran Foundation translation resource 85, identified by the API as M.A.S. Abdel Haleem. It is not Dr. Mustafa Khattab or Hilali and Khan.
-- `AlFatihaVerseSeeder` and the Al-Fatiha JSON contain separate English text without translator metadata, and that text differs from resource 85. Verse rows do not currently retain translation-source metadata, so display "attribution not recorded" rather than assigning an author to stored text. Do not attribute the Al-Fatiha text to Abdel Haleem, Khattab, or Hilali and Khan until its source is verified.
+- `VerseSeeder` stores the translation source id and translator name (`verses.translation_source_id`, `verses.translation_source_name`) from the API `resources/translations` metadata. Views display the recorded translator next to translated text. Rows without recorded metadata (for example `AlFatihaVerseSeeder` output) display "attribution not recorded"; do not assign an author to them until their source is verified.
+- Per Quran Foundation API docs, show "Quran data provided by Quran Foundation" in a clearly accessible location (currently the app footer) and keep each translation credited to its translator.
 
 ## Arabic rendering rules (UI)
 

@@ -131,6 +131,9 @@
             <p class="text-center text-gray-500 text-sm">
                 © 2025 Muslim Buddy - Developed by <a href="https://github.com/Red1-Rahman" target="_blank" class="text-indigo-600 hover:text-indigo-800">Redwan Rahman</a>
             </p>
+            <p class="text-center text-gray-500 text-xs mt-2">
+                Quran data provided by Quran Foundation
+            </p>
         </div>
     </footer>
 

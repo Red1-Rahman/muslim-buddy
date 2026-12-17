@@ -31,23 +31,23 @@ class VerseSeeder extends Seeder
 
         $publicHost = str_contains(strtolower($baseUrl), 'api.quran.com');
 
-        if (!$publicHost && !$authTokenIsJwt) {
+        if (! $publicHost && ! $authTokenIsJwt) {
             $this->command?->warn('QURAN_API_BASE_URL requires a JWT. Falling back to api.quran.com for seeding.');
             $baseUrl = $defaultBaseUrl;
             $publicHost = true;
         }
 
-        $useAuthHeaders = !$publicHost
-            && !empty($clientId)
+        $useAuthHeaders = ! $publicHost
+            && ! empty($clientId)
             && $authTokenIsJwt;
 
-        $this->command?->info("Auth mode: " . ($useAuthHeaders ? 'authenticated' : 'public (no headers)'));
+        $this->command?->info('Auth mode: '.($useAuthHeaders ? 'authenticated' : 'public (no headers)'));
 
-        if (!$useAuthHeaders) {
+        if (! $useAuthHeaders) {
             $this->command?->warn('Quran API credentials missing/partial. Attempting unauthenticated request.');
         }
 
-        $scriptField = 'text_' . $script;
+        $scriptField = 'text_'.$script;
         $page = 1;
         $totalPages = 1;
         $imported = 0;
@@ -74,7 +74,7 @@ class VerseSeeder extends Seeder
                 'per_page' => $perPage,
             ]);
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 $status = $response->status();
                 $this->command?->error("Failed fetching page {$page} (HTTP {$status}).");
                 break;
@@ -83,7 +83,7 @@ class VerseSeeder extends Seeder
             $payload = $response->json();
             $apiVerses = data_get($payload, 'verses', []);
 
-            if (!is_array($apiVerses) || empty($apiVerses)) {
+            if (! is_array($apiVerses) || empty($apiVerses)) {
                 $this->command?->warn("No verses returned on page {$page}. Stopping import.");
                 break;
             }
@@ -95,7 +95,7 @@ class VerseSeeder extends Seeder
                 $surahNumber = (int) data_get($item, 'chapter_id');
                 $verseNumber = (int) data_get($item, 'verse_number');
 
-                if (($surahNumber < 1 || $verseNumber < 1) && !empty(data_get($item, 'verse_key'))) {
+                if (($surahNumber < 1 || $verseNumber < 1) && ! empty(data_get($item, 'verse_key'))) {
                     [$surahFromKey, $verseFromKey] = array_pad(explode(':', (string) data_get($item, 'verse_key'), 2), 2, null);
                     $surahNumber = (int) $surahFromKey;
                     $verseNumber = (int) $verseFromKey;
@@ -126,7 +126,7 @@ class VerseSeeder extends Seeder
                 ];
             }
 
-            if (!empty($rows)) {
+            if (! empty($rows)) {
                 foreach ($rows as $row) {
                     Verse::updateOrCreate(
                         ['surah_number' => $row['surah_number'], 'verse_number' => $row['verse_number']],
@@ -135,7 +135,7 @@ class VerseSeeder extends Seeder
                 }
 
                 $imported += count($rows);
-                
+
                 // Verify persistence
                 $actualCount = Verse::count();
                 $this->command?->info("Verses in DB after page {$page}: {$actualCount}");
@@ -148,10 +148,10 @@ class VerseSeeder extends Seeder
         } while ($page <= $totalPages && ($maxPages <= 0 || $page <= $maxPages));
 
         $this->command?->info("Verse import complete. Total processed verses: {$imported}");
-        
+
         $finalCount = Verse::count();
         $this->command?->info("FINAL: {$finalCount} verses in database");
-        
+
         if ($finalCount === 0) {
             $this->command?->error('ERROR: No verses persisted to database!');
         }
@@ -167,8 +167,9 @@ class VerseSeeder extends Seeder
 
         $this->command?->info("English translation sync complete. Total verses updated: {$translationUpdated}");
 
-        if (!$fetchTransliteration) {
+        if (! $fetchTransliteration) {
             $this->command?->warn('Skipping transliteration sync (QURAN_API_FETCH_TRANSLITERATION=false).');
+
             return;
         }
 
@@ -186,8 +187,7 @@ class VerseSeeder extends Seeder
         bool $useAuthHeaders,
         ?string $clientId,
         ?string $authToken
-    ): int
-    {
+    ): int {
         $this->command?->info('Importing verse transliterations (word-by-word)...');
 
         $updated = 0;
@@ -209,17 +209,17 @@ class VerseSeeder extends Seeder
                     }
 
                     $response = $request->get("{$baseUrl}/verses/by_chapter/{$chapter}", [
-                            'words' => 'true',
-                            'word_fields' => 'transliteration',
-                            'per_page' => 50,
-                            'page' => $page,
-                        ]);
+                        'words' => 'true',
+                        'word_fields' => 'transliteration',
+                        'per_page' => 50,
+                        'page' => $page,
+                    ]);
                 } catch (\Throwable $e) {
                     $this->command?->warn("Transliteration fetch failed for chapter {$chapter}, page {$page}: {$e->getMessage()}");
                     break;
                 }
 
-                if (!$response->successful()) {
+                if (! $response->successful()) {
                     $this->command?->warn("Transliteration request failed for chapter {$chapter}, page {$page} (HTTP {$response->status()}).");
                     break;
                 }
@@ -227,14 +227,14 @@ class VerseSeeder extends Seeder
                 $payload = $response->json();
                 $verses = data_get($payload, 'verses', []);
 
-                if (!is_array($verses) || empty($verses)) {
+                if (! is_array($verses) || empty($verses)) {
                     break;
                 }
 
                 foreach ($verses as $verse) {
                     $verseKey = (string) data_get($verse, 'verse_key', '');
 
-                    if ($verseKey === '' || !str_contains($verseKey, ':')) {
+                    if ($verseKey === '' || ! str_contains($verseKey, ':')) {
                         continue;
                     }
 
@@ -248,7 +248,7 @@ class VerseSeeder extends Seeder
 
                     $words = data_get($verse, 'words', []);
 
-                    if (!is_array($words) || empty($words)) {
+                    if (! is_array($words) || empty($words)) {
                         continue;
                     }
 
@@ -268,10 +268,8 @@ class VerseSeeder extends Seeder
                         continue;
                     }
 
-                    $affected = Verse::whereRaw('surah_number = ? AND verse_number = ?', [
-                            $chapterId,
-                            $verseNum,
-                        ])
+                    $affected = Verse::whereRaw('surah_number = ?', [$chapterId])
+                        ->whereRaw('"verse_number" = '.(int) $verseNum)
                         ->update([
                             'transliteration' => $transliterationText,
                             'updated_at' => Carbon::now(),
@@ -301,6 +299,7 @@ class VerseSeeder extends Seeder
 
         if (is_string($transliteration)) {
             $text = trim($transliteration);
+
             return strtolower($text) === 'english' ? '' : $text;
         }
 
@@ -309,6 +308,7 @@ class VerseSeeder extends Seeder
 
             if (is_string($text)) {
                 $value = trim($text);
+
                 return strtolower($value) === 'english' ? '' : $value;
             }
         }
@@ -324,24 +324,173 @@ class VerseSeeder extends Seeder
         ?string $clientId,
         ?string $authToken
     ): int {
-        $this->command?->info("Importing English translations (resource_id: {$resourceId})");
+        $resource = $this->fetchTranslationResource($baseUrl, $resourceId, $useAuthHeaders, $clientId, $authToken);
+        $sourceId = (int) $resource['id'];
+        $sourceName = (string) $resource['name'];
+
+        $this->command?->info("Importing English translations (resource_id: {$sourceId}, translator: {$sourceName})");
 
         $updated = 0;
+        $pendingChapters = [];
 
         for ($chapter = 1; $chapter <= 114; $chapter++) {
-            $chapterVerseNumbers = Verse::query()
-                ->where('surah_number', $chapter)
-                ->orderBy('verse_number')
-                ->pluck('verse_number')
-                ->values()
-                ->all();
+            if (Verse::where('surah_number', $chapter)->count() === 0) {
+                continue;
+            }
 
-            $page = 1;
-            $totalPages = 1;
+            if ($this->missingTranslationCount($chapter, $sourceId, $sourceName) === 0) {
+                $this->command?->info("Translations already complete for chapter {$chapter}/114");
 
-            do {
+                continue;
+            }
+
+            $pendingChapters[] = $chapter;
+        }
+
+        for ($attempt = 1; $attempt <= 3 && ! empty($pendingChapters); $attempt++) {
+            if ($attempt > 1) {
+                $this->command?->warn('Retrying incomplete translation chapters (attempt '.$attempt.'/3): '.implode(', ', $pendingChapters));
+                sleep(2);
+            }
+
+            $stillPending = [];
+
+            foreach ($pendingChapters as $chapter) {
+                [$chapterUpdated, $complete] = $this->importEnglishTranslationChapter(
+                    $chapter,
+                    $baseUrl,
+                    $sourceId,
+                    $sourceName,
+                    $perPage,
+                    $useAuthHeaders,
+                    $clientId,
+                    $authToken
+                );
+
+                $updated += $chapterUpdated;
+
+                if ($complete) {
+                    $this->command?->info("Translations synced for chapter {$chapter}/114");
+                } else {
+                    $stillPending[] = $chapter;
+                }
+            }
+
+            $pendingChapters = $stillPending;
+        }
+
+        if (! empty($pendingChapters)) {
+            $this->command?->error('Translation sync incomplete for chapters: '.implode(', ', $pendingChapters));
+        }
+
+        $remaining = Verse::whereRaw(
+            '"translation_english" IS NULL OR "translation_english" = \'\''
+            .' OR "translation_source_id" IS NULL OR "translation_source_id" != '.$sourceId
+            .' OR "translation_source_name" IS NULL OR "translation_source_name" != '.$this->sqlString($sourceName)
+        )->count();
+
+        if ($remaining > 0) {
+            $this->command?->warn("Remaining verses without complete translation attribution: {$remaining}");
+        }
+
+        return $updated;
+    }
+
+    private function fetchTranslationResource(
+        string $baseUrl,
+        int $resourceId,
+        bool $useAuthHeaders,
+        ?string $clientId,
+        ?string $authToken
+    ): array {
+        try {
+            $request = Http::acceptJson()
+                ->retry(4, 500)
+                ->timeout(30);
+
+            if ($useAuthHeaders) {
+                $request = $request->withHeaders([
+                    'x-client-id' => $clientId,
+                    'x-auth-token' => $authToken,
+                ]);
+            }
+
+            $response = $request->get("{$baseUrl}/resources/translations");
+        } catch (\Throwable $e) {
+            throw new \RuntimeException('Unable to fetch translation resource metadata: '.$e->getMessage(), 0, $e);
+        }
+
+        if (! $response->successful()) {
+            throw new \RuntimeException("Unable to fetch translation resource metadata (HTTP {$response->status()}).");
+        }
+
+        $translations = data_get($response->json(), 'translations', []);
+
+        if (! is_array($translations)) {
+            throw new \RuntimeException('Translation resource metadata response is invalid.');
+        }
+
+        foreach ($translations as $translation) {
+            if ((int) data_get($translation, 'id') !== $resourceId) {
+                continue;
+            }
+
+            $name = trim((string) data_get($translation, 'name', ''));
+
+            if ($name === '') {
+                $name = trim((string) data_get($translation, 'author_name', ''));
+            }
+
+            if ($name === '') {
+                throw new \RuntimeException("Translation resource {$resourceId} has no translator name.");
+            }
+
+            return [
+                'id' => $resourceId,
+                'name' => $name,
+            ];
+        }
+
+        throw new \RuntimeException("Translation resource {$resourceId} was not found.");
+    }
+
+    private function missingTranslationCount(int $chapter, int $sourceId, string $sourceName): int
+    {
+        return Verse::where('surah_number', $chapter)
+            ->whereRaw(
+                '("translation_english" IS NULL OR "translation_english" = \'\''
+                .' OR "translation_source_id" IS NULL OR "translation_source_id" != '.(int) $sourceId
+                .' OR "translation_source_name" IS NULL OR "translation_source_name" != '.$this->sqlString($sourceName)
+                .')'
+            )
+            ->count();
+    }
+
+    private function importEnglishTranslationChapter(
+        int $chapter,
+        string $baseUrl,
+        int $sourceId,
+        string $sourceName,
+        int $perPage,
+        bool $useAuthHeaders,
+        ?string $clientId,
+        ?string $authToken
+    ): array {
+        $updated = 0;
+        $page = 1;
+        $totalPages = 1;
+
+        $chapterVerseNumbers = Verse::query()
+            ->where('surah_number', $chapter)
+            ->orderBy('verse_number')
+            ->pluck('verse_number')
+            ->values()
+            ->all();
+
+        do {
+            try {
                 $request = Http::acceptJson()
-                    ->retry(3, 500, null, false)
+                    ->retry(4, 500)
                     ->timeout(45);
 
                 if ($useAuthHeaders) {
@@ -351,86 +500,84 @@ class VerseSeeder extends Seeder
                     ]);
                 }
 
-                $response = $request->get("{$baseUrl}/translations/{$resourceId}/by_chapter/{$chapter}", [
+                $response = $request->get("{$baseUrl}/translations/{$sourceId}/by_chapter/{$chapter}", [
                     'page' => $page,
                     'per_page' => $perPage,
                 ]);
+            } catch (\Throwable $e) {
+                $this->command?->warn("Translation fetch failed for chapter {$chapter}, page {$page}: {$e->getMessage()}");
 
-                if (!$response->successful()) {
-                    $status = $response->status();
-                    $this->command?->warn("Skipping chapter {$chapter}, translation page {$page} (HTTP {$status}).");
-                    break;
+                return [$updated, false];
+            }
+
+            if (! $response->successful()) {
+                $this->command?->warn("Translation request failed for chapter {$chapter}, page {$page} (HTTP {$response->status()}).");
+
+                return [$updated, false];
+            }
+
+            $payload = $response->json();
+            $translations = data_get($payload, 'translations', []);
+
+            if (! is_array($translations)) {
+                return [$updated, false];
+            }
+
+            foreach ($translations as $index => $item) {
+                $verseKey = (string) data_get($item, 'verse_key');
+
+                $surahNumber = $chapter;
+                $verseNumber = null;
+
+                if ($verseKey !== '' && str_contains($verseKey, ':')) {
+                    [$surahPart, $versePart] = array_pad(explode(':', $verseKey, 2), 2, null);
+                    $surahNumber = (int) $surahPart;
+                    $verseNumber = (int) $versePart;
                 }
 
-                $payload = $response->json();
-                $translations = data_get($payload, 'translations', []);
+                $globalIndex = (($page - 1) * $perPage) + $index;
 
-                if (!is_array($translations) || empty($translations)) {
-                    break;
+                if (($verseNumber === null || $verseNumber < 1) && isset($chapterVerseNumbers[$globalIndex])) {
+                    $verseNumber = (int) $chapterVerseNumbers[$globalIndex];
                 }
 
-                $updates = [];
+                if ($surahNumber < 1 || $verseNumber < 1) {
+                    continue;
+                }
 
-                foreach ($translations as $index => $item) {
-                    $verseKey = (string) data_get($item, 'verse_key');
+                $text = (string) data_get($item, 'text', '');
+                $translationText = trim(strip_tags($text));
 
-                    $surahNumber = $chapter;
-                    $verseNumber = null;
+                if ($translationText === '') {
+                    continue;
+                }
 
-                    if ($verseKey !== '' && str_contains($verseKey, ':')) {
-                        [$surahPart, $versePart] = array_pad(explode(':', $verseKey, 2), 2, null);
-                        $surahNumber = (int) $surahPart;
-                        $verseNumber = (int) $versePart;
-                    }
-
-                    $globalIndex = (($page - 1) * $perPage) + $index;
-
-                    if (($verseNumber === null || $verseNumber < 1) && isset($chapterVerseNumbers[$globalIndex])) {
-                        $verseNumber = (int) $chapterVerseNumbers[$globalIndex];
-                    }
-
-                    if ($surahNumber < 1 || $verseNumber < 1) {
-                        continue;
-                    }
-
-                    $text = (string) data_get($item, 'text', '');
-                    $translationText = trim(strip_tags($text));
-
-                    if ($translationText === '') {
-                        continue;
-                    }
-
-                    $updates[] = [
-                        'surah_number' => $surahNumber,
-                        'verse_number' => $verseNumber,
+                $affected = Verse::query()
+                    ->where('surah_number', $surahNumber)
+                    ->whereRaw('"verse_number" = '.(int) $verseNumber)
+                    ->update([
                         'translation_english' => $translationText,
+                        'translation_source_id' => $sourceId,
+                        'translation_source_name' => $sourceName,
                         'updated_at' => Carbon::now(),
-                    ];
-                }
+                    ]);
 
-                if (!empty($updates)) {
-                    foreach ($updates as $update) {
-                        $affected = Verse::query()
-                            ->whereRaw('surah_number = ? AND verse_number = ?', [
-                                $update['surah_number'],
-                                $update['verse_number'],
-                            ])
-                            ->update([
-                                'translation_english' => $update['translation_english'],
-                                'updated_at' => $update['updated_at'],
-                            ]);
+                $updated += $affected;
+            }
 
-                        $updated += $affected;
-                    }
-                }
+            $totalPages = max(1, (int) data_get($payload, 'pagination.total_pages', 1));
+            $page++;
+        } while ($page <= $totalPages);
 
-                $totalPages = (int) data_get($payload, 'pagination.total_pages', data_get($payload, 'pagination.total_pages=', 1));
-                $page++;
-            } while ($page <= $totalPages);
+        return [$updated, $this->missingTranslationCount($chapter, $sourceId, $sourceName) === 0];
+    }
 
-            $this->command?->info("Translations synced for chapter {$chapter}/114");
+    private function sqlString(string $value): string
+    {
+        if (str_contains($value, "\0")) {
+            throw new \InvalidArgumentException('NUL byte in SQL literal');
         }
 
-        return $updated;
+        return "'".str_replace("'", "''", $value)."'";
     }
 }

@@ -123,9 +123,10 @@
                     <div class="text-center">
                         <p class="text-lg font-semibold mb-2">Muslim Buddy</p>
                         <p class="text-gray-400 mb-4">Developed by Redwan Rahman</p>
-                        <p class="text-gray-400">
+                        <p class="text-gray-400 mb-2">
                             <a href="https://github.com/Red1-Rahman" class="hover:text-white">github.com/Red1-Rahman</a>
                         </p>
+                        <p class="text-gray-400 text-sm">Quran data provided by Quran Foundation</p>
                     </div>
                 </div>
             </footer>

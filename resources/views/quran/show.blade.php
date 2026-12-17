@@ -119,7 +119,12 @@
                         <!-- English Translation -->
                         <div class="mb-4">
                             <p class="text-gray-700 leading-relaxed">
-                                <strong>Translation (attribution not recorded):</strong> {{ $verse->translation_english }}
+                                @if($verse->translation_attribution)
+                                    <strong>Translation by {{ $verse->translation_attribution }}:</strong>
+                                @else
+                                    <strong>Translation (attribution not recorded):</strong>
+                                @endif
+                                <span translate="no">{{ $verse->translation_english }}</span>
                             </p>
                         </div>
 
