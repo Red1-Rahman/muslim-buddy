@@ -1,0 +1,271 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+#
+# CodeRabbit configuration for Muslim Buddy.
+#
+# Auto-detected without configuration (do not list them in path_instructions):
+#   AGENTS.md, and every .agents/skills/<name>/SKILL.md (applied repo-wide).
+# NOT auto-detected, so listed explicitly under knowledge_base.code_guidelines.filePatterns:
+#   .agents/rules/*.md
+# CodeRabbit has a per-review budget for guideline text. If the summary says some guidelines were
+# left out, trim long skills or narrow applyTo globs. Skills can also be disabled in the CodeRabbit UI.
+
+language: en-US
+tone_instructions: >-
+  Direct and practical. Flag production risk first: Turso query bindings, migrations, secrets, leaked
+  internals, Islamic content changes. Skip style nits that Pint handles. Explain why, not only what.
+early_access: false
+enable_free_tier: true
+
+reviews:
+  profile: chill
+  high_level_summary: true
+  review_status: true
+  review_details: true        # shows which guideline files were applied, useful to confirm rules load
+  collapse_walkthrough: true
+  sequence_diagrams: false
+  estimate_code_review_effort: true
+  poem: false
+  in_progress_fortune: false
+  suggested_reviewers: false
+  auto_assign_reviewers: false
+  enable_prompt_for_ai_agents: true
+
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+    base_branches:
+      - harness-ready
+      - "feat/.*"
+      - "ui/.*"
+    ignore_title_keywords:
+      - "WIP"
+      - "[skip review]"
+
+  path_filters:
+    - "!composer.lock"
+    - "!composer.phar"
+    - "!reference books/**"
+    - "!**/.DS_Store"
+    - "!storage/**"
+    - "!bootstrap/cache/**"
+    - "!e2e/__screenshots__/**"
+    - "!e2e/package-lock.json"
+
+  path_instructions:
+    - path: "app/**/*.php"
+      instructions: |
+        Laravel 10 on PHP 8.2. Production database is Turso (libSQL) through a driver that drops all bound
+        parameters after the first. Check every query (Eloquent, query builder, relationships, whereHas,
+        withCount, DB::select):
+        - More than one bound parameter in a single query is a bug in production even though it works on
+          local SQLite. Expected workaround: one bound value, the rest inlined with whereRaw using
+          double-quoted column names.
+        - whereBetween, boolean where(col, true|false), and whereIn are forbidden for the same reason.
+        - Inlined values must be server-generated, cast to int or float, matched against an allowlist, or
+          escaped by doubling single quotes. Raw request input concatenated into SQL is an injection bug.
+        Also check: authorization scoping by Auth::id(), no env() outside config/*.php, no exception message,
+        file, line or trace returned to users, no N+1 (every row read is metered on the free tier), prayer
+        dates derived from the user's timezone and not the app timezone.
+    - path: "app/Http/Controllers/**/*.php"
+      instructions: |
+        Every resource id from the URL must be scoped to the authenticated user (404 or 403 for others).
+        Validate input (Form Request for new endpoints, Rule::in for enums). Return generic errors to users
+        and log details with context, never tokens or coordinates. Flag missing throttle middleware on
+        auth-adjacent or search endpoints.
+    - path: "app/Services/Prayer/**"
+      instructions: |
+        Protected path. Prayer time algorithms and method parameters change only with a cited reference
+        (Meeus, or the issuing authority for method angles) and a regression test against a published
+        timetable. Do not accept changes justified only by matching another app's output.
+    - path: "app/Services/Astronomy/**"
+      instructions: |
+        Protected path. Port of Meeus "Astronomical Algorithms". Numeric changes need a citation and a test.
+    - path: "app/Services/QuranFoundation*.php"
+      instructions: |
+        OAuth2 with PKCE and a client-credentials content token. Never log tokens, secrets or full token
+        responses. All outbound calls need timeouts and non-2xx handling. Optional features fail soft.
+        Env var QF_USER_SCOPES contains spaces and must stay quoted.
+    - path: "routes/**/*.php"
+      instructions: |
+        Prefer controller actions over closures for new routes. Name routes. Auth routes need throttling.
+        Dev or debug routes (for example /prayers/test) must not be reachable in production.
+    - path: "database/migrations/**"
+      instructions: |
+        Protected path. Migrations run automatically with migrate --force on every production deploy against
+        live user data. Only additive changes are acceptable: new tables, new nullable or defaulted columns,
+        new indexes. Flag dropColumn, renameColumn, ->change(), table drops, type changes, data rewrites,
+        and any destructive down() that could be run in production. Never edit a migration that already
+        shipped. Foreign keys to users must cascade on delete. The PR must state a Turso branch rehearsal.
+    - path: "database/seeders/**"
+      instructions: |
+        Protected path. Seeders must never run against production by hand. Check idempotency and that
+        TestHadithSeeder (sample data) is not wired into ProductionSeeder. Quran and hadith text must come
+        from data files or approved APIs, never typed in.
+    - path: "resources/views/quran/*.json"
+      instructions: |
+        Quran data. Do not attempt to proofread Arabic. Check only structure: valid JSON, same keys, ayah
+        numbers contiguous, number_of_ayah consistent, no Latin letters inside Arabic text, no Unicode
+        normalization or whitespace-only rewrites of Arabic. Require a source citation and the output of
+        .agents/skills/quran-hadith-data/scripts/validate_content.py in the PR description.
+    - path: "resources/views/hadiths/**"
+      instructions: |
+        Hadith data. Do not judge content. Check structure only: same 16 CSV columns, six allowed
+        collections only (Bukhari, Muslim, AbuDaud, Tirmizi, Nesai, IbnMaja), no edited grades without a
+        cited source, no new .DS_Store. Require validator output in the PR description.
+    - path: "resources/views/**/*.blade.php"
+      instructions: |
+        Blade views. Output must use {{ }}; flag every {!! !!}. Every form has @csrf. No database queries or
+        business logic in views. Arabic text elements need lang="ar" dir="rtl" and no letter-spacing,
+        text-transform or italics. Check accessibility: labels for inputs, 44px touch targets, aria-live for
+        async updates, contrast, icon-only buttons with accessible names, decorative icons aria-hidden.
+        Do not accept truncation or reordering of Quran or hadith text. UI-only PRs must not change
+        controllers, routes or field names unless stated.
+    - path: "Dockerfile"
+      instructions: |
+        Protected path. Image builds the libsql PHP extension and patches vendor code. Flag unpinned
+        downloads, secrets in ARG or ENV, COPY of .env, and anything that changes the patch order.
+    - path: "docker/**"
+      instructions: |
+        Protected path. entrypoint.sh runs migrate --force against production on every start and uses
+        set -e. Flag echo of secrets, new writes of secrets to disk, removal of exec before supervisord,
+        and any change that could run seeders or migrations differently. patch-libsql.php does exact string
+        replacement on vendor code: it must print all three Patched lines on a fresh vendor.
+    - path: "render.yaml"
+      instructions: |
+        Protected path. Credentials must use sync: false. Never enable preview environments that share the
+        production TURSO_DB_URL, because every boot would migrate production.
+    - path: ".github/workflows/**"
+      instructions: |
+        Pin third-party actions, use least-privilege permissions, never expose secrets to pull requests from
+        forks, never add a step that connects to the production Turso database.
+    - path: "tests/**"
+      instructions: |
+        Tests must not touch Turso or the network (Http::fake with preventStrayRequests). Prayer time
+        expectations must come from a cited published timetable, never from the implementation's own output.
+        Every bug fix has a regression test. Authorization and validation cases for new endpoints.
+    - path: "e2e/**"
+      instructions: |
+        Playwright. Selectors by role, label, text or data-testid, never CSS classes. The global setup must
+        refuse to run when Turso variables are set. No waitForTimeout. Visual baselines are updated only
+        with an explanation of which pages changed intentionally.
+    - path: ".agents/**"
+      instructions: |
+        Agent instructions. Keep them accurate against the code. No em dashes in documentation. Skills must
+        have valid front matter (name matching the folder, description).
+
+  pre_merge_checks:
+    title:
+      mode: warning
+      requirements: >-
+        Conventional style: type(scope): imperative summary, for example fix: scope prayer log lookup to
+        the current user. Types: feat, fix, ui, chore, docs, test, refactor.
+    description:
+      mode: warning
+    custom_checks:
+      - name: "Turso binding rule"
+        mode: error
+        uses_linked_issues: false
+        instructions: |
+          Fail if any added or modified PHP query in app/, routes/ or database/ binds more than one
+          parameter (multiple where() with values, whereBetween, boolean where(col, true|false), whereIn,
+          orWhere with values, LIKE searches combined with other bound conditions, or whereHas closures
+          that bind values) without inlining the extras through whereRaw. Pass if the diff has no query
+          changes, or every query has at most one bound value which is the first condition.
+      - name: "Migration safety"
+        mode: error
+        uses_linked_issues: false
+        instructions: |
+          If the diff adds or changes files in database/migrations, fail when any migration drops or
+          renames a column or table, uses ->change(), alters a CHECK constraint, rewrites existing rows,
+          or edits a migration that already existed in the base branch. Also fail if the PR description
+          does not state that the migration was rehearsed on a Turso branch of the production database.
+          Pass when there are no migration changes.
+      - name: "No secrets or internals exposed"
+        mode: error
+        uses_linked_issues: false
+        instructions: |
+          Fail if the diff adds a committed credential, token, APP_KEY or private URL, adds output of
+          secrets to logs or the entrypoint, or returns exception messages, file paths, line numbers or
+          stack traces in HTTP responses. Pass otherwise.
+      - name: "Islamic content integrity"
+        mode: error
+        uses_linked_issues: false
+        instructions: |
+          If the diff changes resources/views/quran/*.json, resources/views/hadiths/**, the Quran or
+          hadith seeders, surah metadata, hadith grades, or any Arabic text rendered by views, fail unless
+          the PR description contains a source citation and the validator output from
+          .agents/skills/quran-hadith-data/scripts/validate_content.py. Fail if code normalizes, truncates,
+          reorders or rewrites Arabic text or hadith grades. Pass when none of these are touched.
+      - name: "Protected paths declared"
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          If the diff touches Dockerfile, docker/**, render.yaml, database/migrations/**,
+          database/seeders/**, app/Services/Prayer/**, app/Services/Astronomy/** or .github/workflows/**,
+          the PR description must list them under a heading about protected paths or production risk.
+          Warn when missing. Pass when none are touched.
+      - name: "UI parity evidence"
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          If the diff changes resources/views/**/*.blade.php or CSS or JS used by views, the PR description
+          should include screenshots or Playwright evidence at mobile (390px) and desktop (1440px), and
+          state that Arabic text content is unchanged. Warn when missing. Pass for non-UI changes.
+
+  tools:
+    # Enabled and useful
+    shellcheck: { enabled: true }
+    hadolint: { enabled: true }
+    actionlint: { enabled: true }
+    zizmor: { enabled: true }
+    gitleaks: { enabled: true }
+    trufflehog: { enabled: true }
+    checkov: { enabled: true }
+    trivy: { enabled: true }
+    osvScanner: { enabled: true }
+    semgrep: { enabled: true }
+    dotenvLint: { enabled: true }
+    skillspector: { enabled: true }
+    stylelint: { enabled: true }
+    biome: { enabled: true }       # becomes useful once the UI refactor adds JS or TS
+    eslint: { enabled: true }
+    # Disabled on purpose
+    phpstan: { enabled: false }    # needs a phpstan.neon with paths; enable after Larastan is added
+    phpcs: { enabled: false }      # Laravel Pint is the style authority
+    phpmd: { enabled: false }      # noisy on Laravel idioms
+    markdownlint: { enabled: false }  # docs use long table lines
+    yamllint: { enabled: false }   # actionlint covers workflows
+    languagetool: { enabled: false }  # Arabic and Bengali content produces noise
+    htmlhint: { enabled: false }   # Blade is not plain HTML
+    sqlfluff: { enabled: false }
+
+chat:
+  auto_reply: true
+  art: false
+
+knowledge_base:
+  opt_out: false
+  learnings:
+    scope: local
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - files: ".agents/rules/turso-driver-safety.md"
+        applyTo: "app/**/*.php, routes/**/*.php, database/**/*.php, tests/**/*.php"
+      - files: ".agents/rules/database-schema.md"
+        applyTo: "app/Models/**/*.php, app/Http/Controllers/**/*.php, database/**/*.php"
+      - files: ".agents/rules/security.md"
+        applyTo: "app/**/*.php, routes/**/*.php, docker/**, Dockerfile, resources/views/**/*.blade.php"
+      - files: ".agents/rules/laravel-conventions.md"
+        applyTo: "app/**/*.php, routes/**/*.php, config/**/*.php, database/**/*.php, tests/**/*.php"
+      - files: ".agents/rules/islamic-content-integrity.md"
+        applyTo: "app/**/*.php, database/seeders/**, resources/views/**, resources/views/quran/*.json, resources/views/hadiths/**"
+      - files: ".agents/rules/frontend-blade.md"
+        applyTo: "resources/views/**/*.blade.php, public/**"
+      - files: ".agents/rules/deployment-render.md"
+        applyTo: "Dockerfile, docker/**, render.yaml, start.sh, .env.example, config/database.php"
+      - files: ".agents/rules/testing.md"
+        applyTo: "tests/**/*.php, phpunit.xml, database/factories/**, e2e/**"
+      - files: ".agents/rules/git-workflow.md"
+        applyTo: ".github/**, composer.json"
