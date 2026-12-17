@@ -62,29 +62,9 @@ Pin exact versions when you generate the lockfile. Install: `cd e2e && npm ci &&
 
 ## The Turso package and the e2e server
 
-The Turso Laravel package is auto-discovered and replaces the DB connection factory for every connection, so the app server needs the `libsql` PHP extension even for SQLite. For e2e (local and CI) exclude it from discovery **without committing the change**:
+`composer.json` now excludes the Turso package from Laravel auto-discovery (`extra.laravel.dont-discover`, commit `76e9ed5`); `ConditionalLibSQLServiceProvider` registers the driver only for the `libsql` connection when the extension and URL are present. So the SQLite app server no longer needs the `libsql` extension, and no temporary Composer config edit is required.
 
-```bash
-backup=$(mktemp)
-cp composer.json "$backup"
-restore_composer() {
-  if [ -f "$backup" ]; then
-    cp "$backup" composer.json
-    rm "$backup"
-    composer dump-autoload
-  fi
-}
-trap restore_composer EXIT
-composer config extra.laravel.dont-discover '["tursodatabase/turso-driver-laravel"]' --json
-composer dump-autoload
-# Restore now; the EXIT trap also restores it if a command above fails.
-restore_composer
-trap - EXIT
-```
-
-Save the backup before changing Composer configuration. Do not use `git checkout` to clean up this temporary change.
-
-Verified on the real app: with this setting and no extension, `migrate:fresh --seed --seeder=SurahSeeder`, `/`, `/login` and `/health` all work on SQLite. CI does this in the `e2e` job. Never commit that `composer.json` change (it would alter production driver registration).
+Verified on the real app with discovery excluded and no extension: `migrate:fresh --seed --seeder=SurahSeeder`, `/`, `/login` and `/health` all work on SQLite. The `e2e` CI job still runs `composer config extra.laravel.dont-discover ...`; it is now redundant and harmless. Do not re-enable auto-discovery without a container-level production rehearsal (see `.agents/rules/testing.md`).
 
 ## Test database and seeder
 

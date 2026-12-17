@@ -71,6 +71,13 @@ routes/web.php, auth.php     all routes (auth routes are closures)
 
 ## Rules and skills index
 
+Start here for current state and verified lessons (`.agents/context/`):
+
+| File | Use for |
+|---|---|
+| `context/handoff.md` | current branch state, completed work, open items before continuing |
+| `context/lessons.md` | verified past errors, fixes and gotchas (single source of truth) |
+
 Always-on rules, read the ones relevant to your change before editing (`.agents/rules/`):
 
 | Rule | Read when |
@@ -126,7 +133,6 @@ Security and correctness:
 - `GET /leaderboard/user/{userId}` renders `leaderboard.user-stats`, which does not exist in `resources/views/leaderboard/`. Route will 500. It also lets any user read any user's stats.
 - `docker/entrypoint.sh` prints `TURSO_DB_URL` and token length to logs, and writes secrets into `/var/www/.env` with `sed`.
 - `.env.example` had an unquoted `QF_USER_SCOPES` (breaks `artisan` on a fresh clone) and defaulted `DB_CONNECTION=mysql`. The `.env.example` shipped with this harness fixes both.
-- The Turso package is auto-discovered and replaces the DB connection factory for every connection, so even local SQLite needs the `libsql` PHP extension unless the provider is excluded. Tests sidestep this with a rebind; local dev still needs the extension.
 
 Data and queries:
 - Several queries bind 2+ parameters (for example Quran and hadith `LIKE` search, `where('surah_number')` + `where('verse_number')`). Their behavior on Turso is unverified. Run the bindings canary in `turso-ops`.
@@ -141,8 +147,8 @@ Repo hygiene:
 - `composer.phar` (3 MB) and `composer.lock` are tracked although `.gitignore` lists them. Keep the lock; consider removing the phar.
 - No `.dockerignore`: `COPY . .` sends `.git`, `reference books/` PDFs and `composer.phar` into the build context.
 - Laravel 10 is past security support. Plan an upgrade path (11, 12) separately from feature work.
-- Quran translation source is not tracked on stored verse rows. `VerseSeeder` defaults to Quran Foundation resource 85 (M.A.S. Abdel Haleem); the hardcoded Al-Fatiha seed has no recorded translator. Do not attribute the latter without verification.
 - Two near-identical `add_islamic_preferences_to_users_table` migrations exist; the 2025_12_01 one is an empty no-op. Do not delete either (migration history exists in production).
+- `SurahInfoSeeder` has no retry/resume logic; intermittent `api.quran.com` DNS failures can leave partial surah descriptions.
 
 ## Communication style for agents
 

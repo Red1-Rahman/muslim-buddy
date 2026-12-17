@@ -15,7 +15,7 @@ Read `.agents/rules/islamic-content-integrity.md` first. Accuracy outranks every
 | Source | Reality |
 |---|---|
 | `resources/views/quran/*.json` | 114 files, one per surah, shape `{"surah": {number, name, arabic_name, english_name, number_of_ayah, ayahs:[{number, arabic, english}]}}`. **Only 2 files are complete** (Al-Fatiha with 7 ayahs, Al-Kawthar with 3). 111 are stubs (null metadata, empty `ayahs`). Al-Baqarah has 10 ayah slots of 286, with ayahs 6 to 10 null. These JSON files are **not** the production Quran source |
-| Production verses | Seeded once from the Quran Foundation public API by `VerseSeeder` (Uthmani script, English translation resource 85, optional transliteration). `ProductionSeeder` only runs it when `surahs` or `verses` is empty |
+| Production verses | Seeded once from the Quran Foundation public API by `VerseSeeder` (Uthmani script, English translation resource 85, optional transliteration). `VerseSeeder` stores the translator id and name (`translation_source_id`, `translation_source_name`) from `/resources/translations` on every translated verse. `ProductionSeeder` only runs it when `surahs` or `verses` is empty |
 | `database/seeders/SurahSeeder.php` | static list of 114 surahs with `total_verses`; sums to 6,236. The validator uses it as the reference |
 | `resources/views/hadiths/<Collection>/Chapter*.csv` | six collections: Bukhari, Muslim, AbuDaud, Tirmizi, Nesai, IbnMaja. About 33,900 valid rows across 341 CSV files (counts may drift) |
 | Hadith CSV columns | `Chapter_Number, Chapter_English, Chapter_Arabic, Section_Number, Section_English, Section_Arabic, Hadith_number, English_Hadith, English_Isnad, English_Matn, Arabic_Hadith, Arabic_Isnad, Arabic_Matn, Arabic_Comment, English_Grade, Arabic_Grade` |
@@ -57,10 +57,12 @@ Run it before and after any change to these files and paste the summary in the P
 - **Local / CI**: `php artisan db:seed --class=SurahSeeder` is offline. `VerseSeeder` and `SurahInfoSeeder` call `api.quran.com`; `AlFatihaVerseSeeder` is offline and enough for tests and demos.
 - **Never run any seeder against the production Turso database** from an agent session. Seeders are not guaranteed idempotent (for example `HadithSeeder` creates collections before importing). If production data genuinely needs repair, follow `turso-ops` Procedure A on a branch and get explicit approval for the production step.
 - `VerseSeeder` reads `QURAN_API_*` env vars and falls back to the public API if credentials are missing. It writes thousands of rows: consider the Turso write quota.
+- `api.quran.com` can fail intermittently with DNS errors (`cURL error 6: Could not resolve host`). `VerseSeeder` now fetches the translation resource metadata, skips chapters whose translations are already complete, retries failed chapters up to 3 rounds, and resumes only missing rows. `SurahInfoSeeder` has no retry yet, so a partial run can leave missing descriptions; re-run and verify counts instead of assuming success.
+- Re-running `VerseSeeder` starts with `updateOrCreate` for every verse, which sets `translation_english` to null before the translation pass. If the API fails mid-run, rows stay untranslated until the next successful run; verify with counts (`translation_english` not null and `translation_source_name` populated for all 6,236).
 
 ### Display
 - Arabic rules (RTL, no letter-spacing, line height, fonts) are in the integrity rule and `ui-ux-refactor`.
-- Show translation attribution next to translated text.
+- Show translation attribution next to translated text (recorded translator name, or "attribution not recorded" when metadata is missing). Render translated text with `translate="no"` (Quran Foundation docs ask apps to disable automatic browser translation of Translations endpoint content).
 - Hadith pages must show collection, hadith number, grade (as stored) and isnad where available. An ungraded hadith is labeled "Grade not recorded", not guessed.
 
 ## Invariants to assert in tests (not text)
@@ -74,3 +76,4 @@ Run it before and after any change to these files and paste the summary in the P
 - Normalizing Arabic with `mb_*` or Unicode normalization functions (changes diacritics order or forms).
 - Truncating text with `Str::limit` in the Quran reader.
 - Sorting verses as strings (`10` before `2`). Sort by integer columns.
+- Treating a partial API seed as complete after network failures. Check translation and description counts; note a `VerseSeeder` rerun resets `translation_english` during its verse pass before reimporting translations.

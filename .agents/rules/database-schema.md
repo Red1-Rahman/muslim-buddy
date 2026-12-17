@@ -26,7 +26,7 @@ All user tables reference `users(id)` with `ON DELETE CASCADE`. Deleting a user 
 | Table | Purpose | Key facts |
 |---|---|---|
 | `surahs` | 114 rows | `surah_number` unique; `name_arabic`, `name_english`, `name_transliteration`, `total_verses`, `revelation_type`, `revelation_order`, `description` |
-| `verses` | 6236 rows | unique (`surah_number`,`verse_number`); `arabic_text`, `transliteration`, `translation_english`, `translation_bengali`, `juz`, `page`, `revelation_type`. No FK to `surahs`; join on `surah_number` |
+| `verses` | 6236 rows | unique (`surah_number`,`verse_number`); `arabic_text`, `transliteration`, `translation_english`, nullable `translation_source_id` and `translation_source_name` (added by `2026_12_17_000001_add_translation_attribution_to_verses_table`; translator name from Quran.com `resources/translations`), `translation_bengali`, `juz`, `page`, `revelation_type`. No FK to `surahs`; join on `surah_number` |
 | `hadith_collections` | six collections | `name`, `name_arabic`, `is_verified`, `accuracy_percentage` |
 | `hadith_chapters` | | FK `collection_id` |
 | `hadith_sections` | | FK `chapter_id` |

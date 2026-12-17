@@ -12,7 +12,7 @@ Read `.agents/rules/testing.md` first. Short version: SQLite in memory, never Tu
 
 ## Important: tests run on stock SQLite, not the Turso driver
 
-The Turso package replaces the DB connection factory for every connection. `tests/CreatesApplication.php` rebinds it to Laravel's default so tests need no `libsql` extension. Never remove that rebind without reading `.agents/rules/testing.md`. Anything that depends on driver behavior (bindings, transactions on libSQL) is verified by the canary in `turso-ops`, not by PHPUnit.
+The Turso package is excluded from Laravel auto-discovery (`composer.json` `dont-discover`) and only registered by `ConditionalLibSQLServiceProvider` for the `libsql` connection. `tests/CreatesApplication.php` also forces sqlite `:memory:` and rebinds the DB factory to Laravel's default so tests need no `libsql` extension. Never undo either without reading `.agents/rules/testing.md`. Anything that depends on driver behavior (bindings, transactions on libSQL) is verified by the canary in `turso-ops`, not by PHPUnit.
 
 ## Scaffold shipped with the harness
 
@@ -100,12 +100,15 @@ Write tests that show which calendar date a log gets for users in `Asia/Dhaka`, 
 ## Faking external HTTP
 
 ```php
+// AppServiceProvider installs a global 503 fake in testing. Reset the factory first,
+// otherwise its wildcard can intercept your stubs (see .agents/rules/testing.md rule 4).
+Http::swap(new \Illuminate\Http\Client\Factory);
+Http::preventStrayRequests();
 Http::fake([
     'https://prelive-oauth2.quran.foundation/oauth2/token' => Http::response(['access_token' => 'x'], 200),
     'https://apis-prelive.quran.foundation/content/api/v4/chapter_recitations/*' => Http::response(['audio_file' => ['audio_url' => 'https://example.test/a.mp3']], 200),
     'https://nisab.tahababa.com/*' => Http::response([], 500),   // exercises the fallback path
 ]);
-Http::preventStrayRequests();
 ```
 
 Set config in the test: `config(['services.quran_foundation.client_id' => 'id', 'services.quran_foundation.client_secret' => 'secret'])`. Clear the token cache between tests (`Cache::flush()`).
