@@ -175,23 +175,37 @@ jobs:
 
   e2e:
     name: Playwright (activates when e2e/package.json exists)
-    if: ${{ hashFiles('e2e/package.json') != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+
+      - name: Check for e2e/package.json
+        id: check_e2e
+        run: |
+          if [ -f e2e/package.json ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: shivammathur/setup-php@v2
+        if: steps.check_e2e.outputs.exists == 'true'
         with:
           php-version: "8.2"
           extensions: mbstring, xml, curl, sqlite3, pdo_sqlite, bcmath, gd, tokenizer, fileinfo, zip
           coverage: none
           tools: composer:v2
+
       - uses: actions/setup-node@v4
+        if: steps.check_e2e.outputs.exists == 'true'
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: e2e/package-lock.json
+
       - name: Install app
+        if: steps.check_e2e.outputs.exists == 'true'
         run: |
           mkdir -p bootstrap/cache storage/framework/cache storage/framework/sessions storage/framework/views storage/logs
           composer install --no-interaction --prefer-dist --no-progress
@@ -201,16 +215,21 @@ jobs:
           # libsql extension even for SQLite. Excluding it from discovery gives the e2e server stock SQLite.
           composer config extra.laravel.dont-discover '["tursodatabase/turso-driver-laravel"]' --json
           composer dump-autoload --no-interaction
+
       - name: Install Playwright
+        if: steps.check_e2e.outputs.exists == 'true'
         working-directory: e2e
         run: |
           npm ci
           npx playwright install --with-deps chromium
+
       - name: Run e2e (SQLite file, never Turso)
+        if: steps.check_e2e.outputs.exists == 'true'
         working-directory: e2e
         run: npx playwright test
+
       - name: Upload report
-        if: failure()
+        if: failure() && steps.check_e2e.outputs.exists == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: playwright-report
